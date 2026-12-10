@@ -33,6 +33,7 @@ DHT dht(DHT_PIN, DHT_TYPE);
 bool modeTest = false;            // false = simulation normale, true = test d'alerte
 int  dernierEtatBouton = HIGH;
 unsigned long derniereMesure = 0;
+unsigned long dernierAppui = 0;
 
 void connecterWiFi() {
   Serial.print("Connexion Wi-Fi");
@@ -59,13 +60,14 @@ void connecterMQTT() {
   }
 }
 
-// Un appui (passage de HIGH à LOW) change de mode
+// Un appui (passage de HIGH à LOW) change de mode.
+// Anti-rebond : on ignore les fronts qui arrivent moins de 250 ms après le dernier changement.
 void lireBouton() {
   int etat = digitalRead(BOUTON);
-  if (etat == LOW && dernierEtatBouton == HIGH) {
+  if (etat == LOW && dernierEtatBouton == HIGH && millis() - dernierAppui > 250) {
+    dernierAppui = millis();
     modeTest = !modeTest;
     Serial.println(modeTest ? ">>> Mode TEST D'ALERTE activé" : ">>> Mode SIMULATION NORMALE activé");
-    delay(50);  // anti-rebond simple
   }
   dernierEtatBouton = etat;
 }
